@@ -1,0 +1,27 @@
+﻿@model List<BirthdayApp.Db.Models.User>
+
+<!DOCTYPE html>
+
+<html>
+<head>
+    <title>TEST</title>
+</head>
+<body>
+<div>
+    @foreach (var user in @Model)
+    {
+        <div>
+            @user.Id <br/>
+            @user.Name <br/>
+            @user.LastName <br/>
+            @user.Birthday.ToString("yyyy-MM-dd") <br/>
+
+            <br/>
+            <a class="btn btn-primary" href="/base/updateUserView?userId=@user.Id" role="button">РЕДАКТИРОВАТЬ</a>
+            <a class="btn btn-primary" href="/base/deleteUser?userId=@user.Id" role="button">УДАЛИТЬ</a>
+        </div>
+    }
+    <a class="btn btn-primary" href="/base/AddUserView" role="button">Добавить пользователя</a>
+</div>
+</body>
+</html>

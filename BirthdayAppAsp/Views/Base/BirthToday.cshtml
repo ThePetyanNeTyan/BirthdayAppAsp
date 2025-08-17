@@ -1,0 +1,28 @@
+﻿@model List<BirthdayApp.Db.Models.User>
+
+<!DOCTYPE html>
+
+<html>
+<head>
+    <title>TEST</title>
+</head>
+<body>
+<div>
+    ДНИ РОЖДЕНИЯ СЕГОДНЯ
+    @foreach (var user in @Model)
+    {
+        <div>
+            @user.Id
+            @user.Name
+            @user.LastName
+            @user.Birthday.ToString("yyyy-MM-dd")
+        </div>
+    }
+
+</div>
+    <a class="btn btn-primary" href="/base/Index" role="button">ВСЕ ПОЛЬЗОВАТЕЛИ</a>
+<div>
+
+</div>
+</body>
+</html>
