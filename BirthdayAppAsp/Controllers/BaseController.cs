@@ -85,6 +85,7 @@ namespace BirthdayAppAsp.Controllers
         public async Task<IActionResult> DeleteUser(int userId)
         {
             await _usersRepository.Delete(userId);
+            await InvalidateCache();
             return RedirectToAction("Index");
         }
 
@@ -92,7 +93,7 @@ namespace BirthdayAppAsp.Controllers
         {
             var userDb = new User(user.Id, user.Name, user.LastName, user.Birthday.ToUniversalTime());
             await _usersRepository.Update(userDb);
-
+            await InvalidateCache();
             return RedirectToAction("Index", "Base");
         }
 
