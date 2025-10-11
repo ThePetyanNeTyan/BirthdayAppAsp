@@ -16,6 +16,7 @@ namespace BirthdayAppAsp.Controllers
         private readonly RedisCacheService _cacheService =
             cacheService ?? throw new ArgumentException(nameof(cacheService));
 
+
         public async Task<IActionResult> Index()
         {
             var cachedUsers = await _cacheService.TryGetAsync("users");

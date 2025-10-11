@@ -1,5 +1,6 @@
 using BirthdayApp.Db;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using StackExchange.Redis;
 
 namespace BirthdayAppAsp
@@ -9,36 +10,65 @@ namespace BirthdayAppAsp
         public static void Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
-            var connection = builder.Configuration.GetConnectionString("BirthdayContext");
 
-            var configuration = builder.Configuration.GetConnectionString("Redis");
-            if (configuration != null)
+            // Логгер для вывода в консоль
+            var logger = LoggerFactory.Create(logging =>
             {
-                var redisConfig =
-                    ConfigurationOptions.Parse(configuration);
-                redisConfig.AbortOnConnectFail = false;
-                redisConfig.ConnectTimeout = 5000; // 5 seconds
+                logging.AddConsole();
+                logging.SetMinimumLevel(LogLevel.Debug);
+            }).CreateLogger<Program>();
+
+            // Получение строки подключения к базе данных
+            var connection = builder.Configuration.GetConnectionString("BirthdayContext");
+            logger.LogInformation("Database connection string: {Connection}", connection);
+
+            // Получение строки подключения к Redis
+            var redisConnection = builder.Configuration.GetConnectionString("Redis");
+            logger.LogInformation("Redis connection string: {RedisConnection}", redisConnection);
+
+            // Регистрация подключения к Redis, если строка подключения задана
+            if (!string.IsNullOrEmpty(redisConnection))
+            {
+                try
+                {
+                    var redisConfig = ConfigurationOptions.Parse(redisConnection);
+                    redisConfig.AbortOnConnectFail = false;
+                    redisConfig.ConnectTimeout = 5000; // 5 секунд
+
+                    builder.Services.AddSingleton<IConnectionMultiplexer>(sp =>
+                        ConnectionMultiplexer.Connect(redisConfig));
+
+                    logger.LogInformation("Redis connection multiplexer registered successfully.");
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "Failed to connect to Redis.");
+                    throw;
+                }
+            }
+            else
+            {
+                logger.LogWarning("Redis connection string is empty or null. Redis will not be used.");
             }
 
-            builder.Services.AddSingleton<IConnectionMultiplexer>(sp =>
-            {
-                return ConnectionMultiplexer.Connect(configuration);
-            });
+            // Регистрация контекста базы данных PostgreSQL
             builder.Services.AddDbContext<DatabaseContext>(options =>
                 options.UseNpgsql(connection));
-            // Add services to the container.
+
+            // Регистрация пользовательских сервисов
             builder.Services.AddScoped<IUsersRepository, UsersRepository>();
             builder.Services.AddScoped<Redis.RedisCacheService>();
+
             builder.Services.AddControllersWithViews();
 
-
             var app = builder.Build();
+
             app.UseStaticFiles();
-            // Configure the HTTP request pipeline.
+
+            // Конфигурация HTTP конвейера
             if (!app.Environment.IsDevelopment())
             {
                 app.UseExceptionHandler("/Home/Error");
-                // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
                 app.UseHsts();
             }
 
@@ -53,6 +83,7 @@ namespace BirthdayAppAsp
                 name: "default",
                 pattern: "{controller=Base}/{action=BirthToday}/{id?}");
 
+            logger.LogInformation("Application started.");
             app.Run();
         }
     }
