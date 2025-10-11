@@ -1,5 +1,6 @@
 using BirthdayApp.Db;
 using Microsoft.EntityFrameworkCore;
+using StackExchange.Redis;
 
 namespace BirthdayAppAsp
 {
@@ -9,10 +10,25 @@ namespace BirthdayAppAsp
         {
             var builder = WebApplication.CreateBuilder(args);
             var connection = builder.Configuration.GetConnectionString("BirthdayContext");
+
+            var configuration = builder.Configuration.GetConnectionString("Redis");
+            if (configuration != null)
+            {
+                var redisConfig =
+                    ConfigurationOptions.Parse(configuration);
+                redisConfig.AbortOnConnectFail = false;
+                redisConfig.ConnectTimeout = 5000; // 5 seconds
+            }
+
+            builder.Services.AddSingleton<IConnectionMultiplexer>(sp =>
+            {
+                return ConnectionMultiplexer.Connect(configuration);
+            });
             builder.Services.AddDbContext<DatabaseContext>(options =>
                 options.UseNpgsql(connection));
             // Add services to the container.
             builder.Services.AddScoped<IUsersRepository, UsersRepository>();
+            builder.Services.AddScoped<Redis.RedisCacheService>();
             builder.Services.AddControllersWithViews();
 
 
